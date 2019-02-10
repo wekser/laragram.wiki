@@ -1,6 +1,6 @@
 ### Prologue
 
-- [Home](https://github.com/wekser/laragram/wiki)
+- [Introduction](https://github.com/wekser/laragram/wiki)
 
 ### Getting Started
 
