@@ -1,3 +1,7 @@
+### Prologue
+
+- [Home](https://github.com/wekser/laragram/wiki)
+
 ### Getting Started
 
 - [Installation](https://github.com/wekser/laragram/wiki/Installation)
