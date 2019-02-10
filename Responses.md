@@ -2,7 +2,7 @@
 
 ### Strings
 
-All controllers should return a response to be sent back to the user to chat with the bot. Laragram provides several different ways to return responses. The most basic response is returning a string from a route or controller. The framework will automatically convert the string into a basic text message and [send it to user](https://core.telegram.org/bots/api#sendmessage):
+All controllers should return a response to be sent back to the user to chat with the bot. Laragram provides several different ways to return responses. The most basic response is returning a string from a route or controller. The framework will automatically convert the string into a easy text message and [send it to user](https://core.telegram.org/bots/api#sendmessage):
 
 ```php
 <?php
