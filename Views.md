@@ -13,7 +13,7 @@ return [
 ];
 ```
 
-All views contain in self instance the currently [authenticated user](https://github.com/wekser/laragram/wiki/Authentication) in variable `$user`.
+All bot views contain in self instance the currently [authenticated user](https://github.com/wekser/laragram/wiki/Authentication) in variable `$user`.
 
 ## Passing Data To Views
 
