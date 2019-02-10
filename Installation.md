@@ -31,3 +31,5 @@ Finally, you need to run the `migrate` command:
 ```winbatch
 php artisan migrate
 ```
+
+### The first installation already includes a working example of the chatbot!
