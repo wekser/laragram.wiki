@@ -36,8 +36,8 @@ We can also specify a binding listener to expect data from a specific "location"
 
 ```php
 $bot->bind('message', 'text')->catch('/start')->call('BotController@start');
-$bot->bind('callback_query', 'data')->catch('english')->call('LangController@update');
-$bot->bind('callback_query', 'game_short_name')->catch('tetris')->call('GameController@play');
+$bot->bind('callback_query', 'data')->catch('deposit')->call('AccountController@deposit');
+$bot->bind('callback_query', 'game_short_name')->catch('tetris')->call('TetrisController@play');
 ```
 
 ### Default Route Bind Listeners
