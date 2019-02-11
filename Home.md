@@ -1,6 +1,7 @@
 ## About this Package
 
-Laragram extends the capabilities of Laravel and Lumen for rapid implementation in Telegram chatbot within the REST style.
+
+Laragram extend Laravel and Lumen interface for the quick and easy development of Telegram bots in REST style.
 
 ## Compatibility
 
