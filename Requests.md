@@ -93,7 +93,7 @@ $title = $request->input('chat.title');
 While the `input` method retrieves values from entire request payload (including the query string), the `query` method will only retrieve value from the listener field:
 
 ```php
-$query = $request-> query();
+$query = $request->query();
 ```
 
 ### Determining If An Input Value Is Present
