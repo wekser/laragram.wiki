@@ -4,7 +4,7 @@ The authentication configuration options is stored at `config/laragram.php`. By 
 
 The authentication `driver` configuration option defines where authenticated session data will be stored for each request. Laragram ships with several great drivers out of the box:
 
-- `database` - data are stored in a `Wekser\Laragram\Models\User` and `Wekser\Laragram\Models\Session` models.
+- `database` - data are stored in a database `laragram_users` and `laragram_sessions` tables.
 
 - `array` - data are stored in a PHP array and will not be persisted.
 
