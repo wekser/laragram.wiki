@@ -20,7 +20,7 @@ $app->withEloquent();
 $app->register(Wekser\Laragram\Providers\LaragramServiceProvider::class);
 ```
 
-Run setup Laragram for publish the config, controller, migration, route and view files:
+Run setup Laragram for publish the config, migrations and routes files:
 
 ```winbatch
 php artisan laragram:install
@@ -32,4 +32,10 @@ Finally, you need to run the `migrate` command:
 php artisan migrate
 ```
 
-### The first installation already includes a working example of the chatbot!
+### Bot Example
+
+This is package includes a working example of the chatbot! To install it, run the Artisan command:
+
+```winbatch
+php artisan laragram:publish
+```
