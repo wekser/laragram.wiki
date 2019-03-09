@@ -1,7 +1,7 @@
 ## Telegram Bot API
 
 The Bot API is an HTTP-based interface created for developers keen on building bots for Telegram.
-To learn how to create and set up a bot, please consult our [Introduction to Bots](https://core.telegram.org/bots) and [Bot FAQ](https://core.telegram.org/bots/faq).
+To learn how to create and set up a bot, please consult [Introduction to Bots](https://core.telegram.org/bots) and [Bot FAQ](https://core.telegram.org/bots/faq).
 
 ## Making requests
 
