@@ -9,7 +9,7 @@
 
 ### The Basics
 
-- [Bot API](https://github.com/wekser/laragram/wiki/Bot-API)
+- [API](https://github.com/wekser/laragram/wiki/API)
 - [Routing](https://github.com/wekser/laragram/wiki/Routing)
 - [Requests](https://github.com/wekser/laragram/wiki/Requests)
 - [Responses](https://github.com/wekser/laragram/wiki/Responses)
