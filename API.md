@@ -10,7 +10,7 @@ To learn how to create and set up a bot, please consult [Introduction to Bots](h
 
 namespace App\Http\Controllers;
 
-use Wekser\Laragram\Facades\BotClient;
+use Wekser\Laragram\BotApi;
 
 class BotController extends Controller
 {
@@ -21,7 +21,8 @@ class BotController extends Controller
      */
     public function start()
     {
-        BotClient::sendChatAction(['action' => 'typing']);
+        $api = new BotApi();
+        $api->sendChatAction(['action' => 'typing']);
 
         return 'Hello!';
     }
