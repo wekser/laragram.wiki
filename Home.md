@@ -5,7 +5,7 @@ Laragram extend Laravel and Lumen interface for the quick and easy development o
 
 ## Compatibility
 
-This package requires **PHP 7.1+** and **Laravel 5.5+** or **Lumen 5.5+**.
+This package requires **PHP 7.1+** and **Laravel 5.7+** or **Lumen 5.7+**.
 
 ## Other Notes
 
