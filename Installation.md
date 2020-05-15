@@ -9,6 +9,12 @@ In **Laravel 5.5+**, the service provider and facade will automatically get regi
 For **Lumen** need register the service provider and facades, and also enable Eloquent in `bootstrap/app.php`:
 
 ```php
+/*
+|--------------------------------------------------------------------------
+| Create The Application
+|--------------------------------------------------------------------------
+*/
+
 $app->withFacades(true, [
     'Wekser\Laragram\Facades\BotAuth' => 'BotAuth',
     'Wekser\Laragram\Facades\BotClient' => 'BotClient',
@@ -16,6 +22,12 @@ $app->withFacades(true, [
 ]);
 
 $app->withEloquent();
+
+/*
+|--------------------------------------------------------------------------
+| Register Service Providers
+|--------------------------------------------------------------------------
+*/
 
 $app->register(Wekser\Laragram\Providers\LaragramServiceProvider::class);
 ```
