@@ -1,12 +1,53 @@
-## About this Package
+# Laragram
 
+Laravel package for building Telegram bots in REST/MVC style.
 
-Laragram extend Laravel and Lumen interface for the quick and easy development of Telegram bots in REST style.
+## Requirements
 
-## Compatibility
+- PHP **^8.3**
+- Laravel **^12 | ^13**
 
-This package requires **PHP 7.1+** and **Laravel 5.7+** or **Lumen 5.7+**.
+The package is auto-discovered via Composer — no manual service provider registration needed.
 
-## Other Notes
+> **Coming from 1.x?** 2.0 renames most classes and changes how a reply reaches Telegram, and it
+> needs a database migration. Start with [Upgrading from 1.x](Upgrading).
 
-Before you start working with Laragram, it is recommended that you read the official [Telegram Bot API](https://core.telegram.org/bots/api) documentation.
+## Pages
+
+**Getting started**
+
+- [Installation](Installation)
+- [Upgrading from 1.x](Upgrading)
+- [Configuration](Configuration)
+**Building a bot**
+
+- [Routing](Routing)
+- [Controllers](Controllers)
+- [Views](Views)
+- [BotRequest](BotRequest)
+- [BotResponse](BotResponse)
+- [Keyboards & Media](Keyboards-and-Media)
+- [Stations (State Machine)](Stations)
+- [Scenes (Wizards)](Scenes)
+
+**Telegram features**
+
+- [Group Chats & Forum Topics](Group-Chats-and-Topics)
+- [Payments (Telegram Stars & fiat)](Payments)
+- [Inline Mode](Inline-Mode)
+- [Receiving Files](Receiving-Files)
+- [Message Reactions](Reactions)
+- [BotAPI — Direct Telegram Calls](BotAPI)
+
+**Running it**
+
+- [Authentication & User Model](Authentication)
+- [Queue (Scaling)](Queue)
+- [Broadcasting (Mass Messaging)](Broadcasting)
+- [Admin Panel](Admin-Panel)
+- [Exception Handling](Exception-Handling)
+- [Testing](Testing)
+- [Artisan Commands](Artisan-Commands)
+
+Before you start, read the official [Telegram Bot API](https://core.telegram.org/bots/api) docs.
+Release notes live in the [changelog](https://github.com/wekser/laragram/blob/master/CHANGELOG.md).
