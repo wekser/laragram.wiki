@@ -1,65 +1,159 @@
-## The Default Route File
+# Routing
 
-All Laragram routes are defined in your route file, which are located in the `routes` directory. These file are automatically loaded by the framework. The `routes/laragram.php` file defines routes that are for your Telegram bot interface.
+## Route file
 
-## Registering A Routes
-
-Any new route must always be tied to the type of the object received via [Telegram bot updates](https://core.telegram.org/bots/api#update). For organize your request handling logic used Controller classes.
+Bot routes live in `routes/laragram/routes.php`. The injected `$collection` variable and the `BotRoute` facade are interchangeable — use whichever you prefer:
 
 ```php
-$bot->bind('message')->call('ExampleController@index');
+use Wekser\Laragram\Facades\BotRoute;
+
+// Using the facade
+BotRoute::get('message')->contains('/start')->call([StartController::class, 'index']);
+
+// Using the injected $collection variable (equivalent)
+$collection->get('message')->contains('/start')->call([StartController::class, 'index']);
 ```
 
-## Available Router Bindings
+The route file is loaded **once per process** and cached in a static property on `Router`. This means zero extra I/O on subsequent requests (relevant for Octane and long-polling). In tests, call `Router::flushCache()` to reset between test cases.
 
-The router allows you to register routes that respond to any user request with bot (channels are not supported):
+## Basic route
 
 ```php
-$bot->bind('message')->call('BotController@message');
-$bot->bind('edited_message')->call('BotController@editedMessage');
-$bot->bind('inline_query')->call('BotController@inlineQuery');
-$bot->bind('chosen_inline_result')->call('BotController@chosenInlineResult');
-$bot->bind('callback_query')->call('BotController@callbackQuery');
-$bot->bind('shipping_query')->call('BotController@shippingQuery');
-$bot->bind('pre_checkout_query')->call('BotController@preCheckoutQuery');
+BotRoute::get('message')
+    ->contains('/start')
+    ->call([StartController::class, 'index']);
 ```
 
-## Catching of incoming data
-
-For example, you need to catch an incoming request with information that the user sent a specific command to your bot. It is very easy to do!
+## Fluent DSL
 
 ```php
-$bot->bind('message')->catch('/start')->call('BotController@start');
+BotRoute::get(string $event, ?string $listener = null)  // Telegram update type
+    ->from(string|array $station)                        // optional: required station(s)
+    ->contains(string|array $pattern)                    // optional: content/command match
+    ->role(string|array $roles)                          // optional: required role(s)
+    ->chat(string ...$types)                             // optional: chat type(s) — inGroups() / inPrivate() are shortcuts
+    ->thread(int ...$threadIds)                          // optional: forum topic(s)
+    ->name(string $name)                                 // optional: route name (for route:list)
+    ->call(array|callable $action);                      // controller or closure
 ```
 
-We can also specify a binding listener to expect data from a specific "location" (field in update object).
+## Supported event types
+
+| Event | Default listener field |
+|---|---|
+| `message` | `text` |
+| `edited_message` | `text` |
+| `channel_post` | `text` |
+| `edited_channel_post` | `text` |
+| `callback_query` | `data` |
+| `inline_query` | `query` |
+| `chosen_inline_result` | `result_id` |
+| `shipping_query` | `invoice_payload` |
+| `pre_checkout_query` | `invoice_payload` |
+| `poll` | `question` |
+| `poll_answer` | `option_ids` |
+| `my_chat_member` | `from` |
+| `chat_member` | `from` |
+| `chat_join_request` | `from` |
+| `message_reaction` | `user` |
+| `message_reaction_count` | `reactions` |
+
+The listener field is the update field checked by `contains()`. You can override it:
 
 ```php
-$bot->bind('message', 'text')->catch('/start')->call('BotController@start');
-$bot->bind('callback_query', 'data')->catch('deposit')->call('AccountController@deposit');
-$bot->bind('callback_query', 'game_short_name')->catch('tetris')->call('TetrisController@play');
+BotRoute::get('callback_query', 'game_short_name')
+    ->contains('tetris')
+    ->call([TetrisController::class, 'play']);
+
+// A completed payment is a FIELD on a "message" update, not its own type —
+// route it via the listener override (see the Payments page):
+BotRoute::get('message', 'successful_payment')
+    ->call([ShopController::class, 'paid']);
+
+// Same trick matches media messages, which carry no text:
+BotRoute::get('message', 'photo')->call([FileController::class, 'photo']);
 ```
 
-### Default Route Bind Listeners
-
-| Event | Listener |
-|-|-|
-| message | text |
-| edited_message | text |
-| inline_query | query |
-| chosen_inline_result | result_id |
-| callback_query | data |
-| shipping_query | invoice_payload |
-| pre_checkout_query | invoice_payload |
-
-Default listeners don't need be specify to bind.
-
-## Named Routes
-
-Named routes allow the convenient implement of user location in bot and redirect her for specific routes. You may specify a name for a route by changing the `alias` method onto the route definition:
+## Pattern matching with `contains()`
 
 ```php
-$bot->bind('message')->alias('home')->call('BotController@home');
+// Exact command
+->contains('/start')
+
+// Command with named parameters — accessible via $request->input('param')
+->contains('/deposit {amount}')
+
+// Multiple patterns (OR logic)
+->contains(['/help', '/support'])
+
+// Exact string (non-command)
+->contains('yes')
 ```
 
-Once you have assigned a name to a given route, you may use the route's name when redirects via the [BotResponse](https://github.com/wekser/laragram/wiki/Responses).
+Patterns starting with `/` are treated as commands. `{param}` placeholders extract positional arguments.
+
+## Closures as handlers
+
+```php
+use Wekser\Laragram\BotRequest;
+use Wekser\Laragram\BotResponse;
+
+BotRoute::get('message')
+    ->contains('/ping')
+    ->call(function (BotRequest $request) {
+        return (new BotResponse(config('laragram.paths.views')))->text('pong');
+    });
+```
+
+The `chat()` and `thread()` constraints are covered on the
+[Group Chats & Forum Topics](Group-Chats-and-Topics) page. Both default to empty,
+which matches any chat type and any topic.
+
+## Route groups
+
+Share `from`, `roles`, `chatTypes`, and `threads` constraints across multiple routes:
+
+```php
+BotRoute::group(function ($c) {
+    $c->get('message')->contains('/users')->call([AdminController::class, 'users']);
+    $c->get('callback_query')->call([AdminController::class, 'callback']);
+}, from: 'admin_panel', roles: 'admin');
+```
+
+Individual `from()` / `role()` / `chat()` / `thread()` calls inside a group override the group defaults.
+
+## Fallback route
+
+Called when no other route matches:
+
+```php
+BotRoute::fallback()->call([FallbackController::class, 'index']);
+```
+
+## Viewing and debugging routes
+
+```bash
+# List all registered routes
+php artisan laragram:route:list
+
+# Show which route would match a given event and text
+php artisan laragram:route:match message "/start"
+php artisan laragram:route:match message "hello" --station=ask_name
+```
+
+## Matching rules
+
+All conditions must pass for a route to match:
+
+1. **event** — update type equals the registered event
+2. **chat type** — `chat` is empty (any chat) OR the update's chat type is listed
+3. **forum topic** — `thread` is empty (any topic) OR the update arrived in one of the listed topics
+4. **station** — `from` is empty (any station) OR matches user's current station
+5. **role** — `role` is empty (any user) OR `$user->hasRole($roles)` returns `true`; unmatched role falls through to the next route
+6. **content** — `contains` is empty (any content), OR matches one of the registered patterns
+
+**Order matters — first match wins.** Routes are checked in declaration order, and
+the first match is used (`fallback()` is the exception: it is remembered and used
+only if nothing else matched). A station catch-all — `from('x')` with no `contains()`
+— matches *any* message at station `x`, so declare it **below** every specific
+command route for that station.

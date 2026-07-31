@@ -19,6 +19,7 @@ The package is auto-discovered via Composer — no manual service provider regis
 - [Installation](Installation)
 - [Upgrading from 1.x](Upgrading)
 - [Configuration](Configuration)
+
 **Building a bot**
 
 - [Routing](Routing)
