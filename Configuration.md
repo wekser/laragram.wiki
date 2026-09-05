@@ -152,11 +152,24 @@ qualify, and a timeout qualifies only when cURL never got past the handshake. A
 call that timed out *after* the request was sent — or a connection dropped
 mid-flight — is reported, not repeated.
 
-**Budget for the worst case.** A call that never connects costs up to
-`(retries + 1) x connect_timeout` — about 31s with the defaults. If you raise
-either, also raise `Jobs\ProcessTelegramUpdate::$timeout` (60s), keeping its
-`OVERLAP_LOCK_TTL` (90s) above it. A `connect_timeout` larger than `timeout` is
-clamped down, so it can never turn each attempt into a full-timeout wait.
+**Budget for the worst case.** A call that never connects costs
+`(retries + 1) x connect_timeout` **plus** the back-off between the attempts,
+which is `retry_delay x (2^retries - 1)` at worst — about 31s with the defaults,
+but 370s at `retries = 5` with `retry_delay = 10000`. If you raise any of them,
+also raise the queue jobs' `$timeout`: `Jobs\ProcessTelegramUpdate` (60s, keeping
+its `OVERLAP_LOCK_TTL` — 90s — above it) and `Jobs\SendBroadcastMessage` (60s).
+A job killed by its own timeout dies on a signal, outside the `try/catch` that
+normally swallows failures, and since both jobs set `$tries = 0` it is never
+failed — just re-reserved and killed again. A `connect_timeout` larger than
+`timeout` is clamped down, so it can never turn each attempt into a full-timeout
+wait.
+
+**Valid ranges.** `timeout` and `connect_timeout` are `1..300` (seconds),
+`retries` `0..5`, `retry_delay` `0..10000` (milliseconds), `ip_version` `4`, `6`
+or `null`. A value outside its range throws when the `laragram.api` binding is
+resolved — that is on the first outgoing call, not at boot, so it surfaces as a
+**500 from the webhook** (which Telegram then redelivers in a loop) rather than a
+startup error. Check them at deploy time.
 
 When the retries are exhausted, a `TransportException` is thrown. It extends
 `ClientResponseInvalidException`, so existing catch blocks keep working, and it
