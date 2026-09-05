@@ -11,6 +11,12 @@ After publishing, the config file is at `config/laragram.php`.
 | `LARAGRAM_WEBHOOK_PREFIX` | `laragram` | First URL segment of the webhook |
 | `LARAGRAM_WEBHOOK_SECRET` | `null` | Secret token sent in `X-Telegram-Bot-Api-Secret-Token` header |
 | `LARAGRAM_VERIFY_SECRET` | `true` | Enable/disable secret token verification |
+| `LARAGRAM_API_TIMEOUT` | `30` | Total cURL budget for one API call, seconds (1–300) |
+| `LARAGRAM_API_CONNECT_TIMEOUT` | `10` | Budget for DNS + TCP + TLS handshake alone, seconds (1–300) |
+| `LARAGRAM_API_RETRIES` | `2` | Extra attempts after a network-level failure (0–5) |
+| `LARAGRAM_API_RETRY_DELAY` | `300` | Base pause between retries in ms; doubles each attempt (0–10000) |
+| `LARAGRAM_API_IP_VERSION` | `null` | Pin outgoing calls to IP version `4` or `6` (`null` = automatic) |
+| `LARAGRAM_API_PROXY` | `null` | Proxy for outgoing API calls (`CURLOPT_PROXY` syntax) |
 | `LARAGRAM_AUTH_DRIVER` | `database` | Auth driver: `database` or `array` |
 | `LARAGRAM_RATE_MAX_ATTEMPTS` | `60` | Requests per window per user |
 | `LARAGRAM_RATE_DECAY_SECONDS` | `60` | Rate-limit window in seconds |
@@ -93,6 +99,14 @@ return [
         'username' => env('LARAGRAM_BOT_USERNAME'),
         'prefix'   => env('LARAGRAM_WEBHOOK_PREFIX', 'laragram'),
         'secret'   => env('LARAGRAM_WEBHOOK_SECRET'),
+
+        // Transport tuning for every outgoing call to api.telegram.org
+        'timeout'         => env('LARAGRAM_API_TIMEOUT', 30),
+        'connect_timeout' => env('LARAGRAM_API_CONNECT_TIMEOUT', 10),
+        'retries'         => env('LARAGRAM_API_RETRIES', 2),
+        'retry_delay'     => env('LARAGRAM_API_RETRY_DELAY', 300),
+        'ip_version'      => env('LARAGRAM_API_IP_VERSION'),
+        'proxy'           => env('LARAGRAM_API_PROXY'),
     ],
 
     'paths' => [
@@ -116,6 +130,86 @@ return [
     ],
 ];
 ```
+
+## Outgoing API transport
+
+Every call to `api.telegram.org` goes through `BotClient`, tuned by the six
+`telegram.*` keys above.
+
+### Retries
+
+A call that fails **before it reaches Telegram** — DNS, TCP connect, TLS
+handshake, or a timeout during the handshake — is retried `retries` times with an
+exponential pause (`retry_delay`, doubled per attempt and jittered down by up to
+half so many workers don't retry in lockstep). Telegram **API** errors
+(`ok: false`) are never retried: they are deterministic, and repeating one only
+wastes a round-trip.
+
+Telegram has no idempotency key, so a blind retry of `sendMessage` could deliver
+the same message twice. `BotClient` therefore only repeats an attempt when the
+request body demonstrably never left the machine: connect-phase failures always
+qualify, and a timeout qualifies only when cURL never got past the handshake. A
+call that timed out *after* the request was sent — or a connection dropped
+mid-flight — is reported, not repeated.
+
+**Budget for the worst case.** A call that never connects costs up to
+`(retries + 1) x connect_timeout` — about 31s with the defaults. If you raise
+either, also raise `Jobs\ProcessTelegramUpdate::$timeout` (60s), keeping its
+`OVERLAP_LOCK_TTL` (90s) above it. A `connect_timeout` larger than `timeout` is
+clamped down, so it can never turn each attempt into a full-timeout wait.
+
+When the retries are exhausted, a `TransportException` is thrown. It extends
+`ClientResponseInvalidException`, so existing catch blocks keep working, and it
+carries the cURL error number as its code plus the number of attempts made:
+
+```php
+use Wekser\Laragram\Exceptions\TransportException;
+
+try {
+    BotAPI::sendMessage(['chat_id' => $uid, 'text' => 'Hi']);
+} catch (TransportException $e) {
+    // $e->getCode()  → cURL errno, e.g. 28 (timeout)
+    // $e->attempts   → how many attempts were made
+}
+```
+
+During normal delivery you never catch this yourself: `ResponseDispatcher` logs
+it and **stops the rest of the batch** — with the network down, every remaining
+message would just burn another connect timeout, and a webhook that keeps its
+HTTP worker busy long enough gets the update redelivered by Telegram.
+
+### `cURL error: SSL connection timeout`
+
+This is cURL errno **28** raised during the TLS handshake — the connection to
+Telegram was opened but never secured within `connect_timeout`. It is a network
+problem on the server, not a bot bug. In order of likelihood:
+
+1. **Broken IPv6 routing.** cURL picks the AAAA record, connects, and stalls.
+   Confirm with `curl -4 -o /dev/null -w '%{time_appconnect}\n' https://api.telegram.org/`
+   against the same command without `-4`; if `-4` is healthy, set
+   `LARAGRAM_API_IP_VERSION=4`.
+2. **The hosting's path to Telegram is blocked or throttled.** Set
+   `LARAGRAM_API_PROXY` to a proxy that can reach `api.telegram.org`.
+3. **A transient blip.** The default `retries=2` absorbs it; nothing to do.
+
+### Upgrading an existing install
+
+`mergeConfigFrom()` merges only at the **top** level. An app that published
+`config/laragram.php` before these keys existed replaces the whole `telegram`
+block, so none of them reach the package. `BotClient`'s own defaults match the
+documented ones (`retries = 2`, `retry_delay = 300`, `timeout = 30`,
+`connect_timeout = 10`), so you still get retries — but to set `ip_version` or
+`proxy` you must add the keys to your published config by hand (or re-publish
+with `--force` and re-apply your edits).
+
+A blank value counts as unset: `LARAGRAM_API_TIMEOUT=` in `.env` yields an empty
+string, and the client keeps its default rather than rejecting it.
+
+### Long polling
+
+`laragram:poll` raises the client timeout to cover the long-poll window. A
+long-poll that returns nothing is a timeout *after* the request was sent, so the
+idempotency guard leaves it alone — polling is not affected by the retry config.
 
 ## Auth drivers
 

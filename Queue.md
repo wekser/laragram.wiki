@@ -56,7 +56,7 @@ Everything after that — routing, session persistence, and message delivery —
 
 ### Retries
 
-The job sets `tries = 0` (retry forever). Both middleware apply back-pressure by *releasing* the job back onto the queue rather than throwing, so under the default `queue:work --tries=1` a throttled/overlapping update would be marked failed and dropped on its next reservation. Unlimited retries are safe here because `handle()` swallows every `Throwable` (no poison loop) and the back-pressure is self-clearing (the overlap lock expires after 30s, the limiter drains). A `timeout = 60` bounds a whole multi-message batch as a safety net.
+The job sets `tries = 0` (retry forever). Both middleware apply back-pressure by *releasing* the job back onto the queue rather than throwing, so under the default `queue:work --tries=1` a throttled/overlapping update would be marked failed and dropped on its next reservation. Unlimited retries are safe here because `handle()` swallows every `Throwable` (no poison loop) and the back-pressure is self-clearing (the overlap lock expires, the limiter drains). A `timeout = 60` bounds a whole multi-message batch as a safety net, and the per-sender overlap lock is held for 90s — deliberately longer than that timeout, so it can never expire while the job is still running and let another worker race the same user's session.
 
 ## Privacy: encryption at rest
 

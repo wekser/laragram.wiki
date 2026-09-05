@@ -198,6 +198,6 @@ return [
 ```
 
 - The next station comes from the last response that calls `->redirect()` (last-write-wins); if none do, the station is unchanged.
-- If one message fails to send, the rest still go out — unless the user is unreachable (blocked, deactivated, chat gone), in which case the batch stops there.
+- If one message fails to send, the rest still go out — unless the user is unreachable (blocked, deactivated, chat gone) or the network to Telegram is down (`TransportException`, already retried by `BotClient`), in which case the batch stops there.
 
 > **Each content method returns a fresh `BotResponse`.** `text()`, `view()`, `photo()`, `answer()`, `edit()`, `delete()`, `react()`, `invoice()`, `inlineResults()`, the checkout/shipping answers, the media methods and `action()` each return a **new** instance, so several of them collect into distinct messages even when built through the `BotResponse` facade (which resolves a shared singleton). Modifier methods — `keyboard()`, `thread()`, `noPreview()`, `redirect()`, `setUser()` — mutate and return the same instance, so chaining like `->text(...)->keyboard(...)->redirect(...)` works unchanged.

@@ -53,6 +53,24 @@ Event::listen(function (BotExceptionHandled $e) {
 - Listening is optional — with no listener bound this is a near-zero-cost no-op.
 - Dispatch is guarded: a faulty listener can never re-throw out of `handle()` and break the swallow contract.
 
+## Transport failures (`TransportException`)
+
+A call that never reached Telegram — DNS, TCP connect, TLS handshake, timeout,
+dropped connection — raises `Exceptions\TransportException` once `BotClient` has
+exhausted its retries. It extends `ClientResponseInvalidException`, so existing
+catch blocks keep working; the exception code is the cURL error number and
+`$e->attempts` is how many attempts were made.
+
+It is **reportable** (always logged) and **not terminal** — the user is perfectly
+reachable, the network is not — so it never triggers broadcast auto-deactivation.
+
+`ExceptionHandler::isTransport()` identifies it. `ResponseDispatcher` treats it
+like a terminal error for one purpose only: it stops the remaining messages in
+the batch, because each would burn another connect timeout on the same dead path.
+
+See [Configuration → Outgoing API transport](Configuration#outgoing-api-transport)
+for the retry rules and for what to do about `cURL error: SSL connection timeout`.
+
 ## Typed exceptions from Telegram API errors
 
 `TelegramErrorHandler::handleError()` maps Telegram API error responses to typed exceptions:
