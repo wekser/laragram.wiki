@@ -51,6 +51,48 @@ InlineKeyboard::make()
     ->toArray();
 ```
 
+### Every inline button needs an action
+
+Telegram accepts an `InlineKeyboardButton` only when it carries a **non-empty label**
+*and* one action field (`callback_data`, `url`, `web_app`, `login_url`,
+`switch_inline_query*`, `copy_text`, `pay`, `callback_game`). A button with just a
+label makes the API reject the **whole message**:
+
+```
+Bad Request: can't parse InlineKeyboardButton: Text buttons are not allowed in the inline keyboard
+```
+
+The usual cause is a value that came out `null` or `''`:
+
+```php
+->href('Open the application', $application->url)   // $application->url === null
+```
+
+Laragram guards this on two levels:
+
+- **The builders and the view helpers refuse to create such a button** —
+  `InlineKeyboard::href()`, `button()`, `->raw()` and their `inline_keyboard.php`
+  counterparts throw `InvalidArgumentException` naming the label, at the line that
+  built it. Only `switchInline()` / `switchInlineChosen()` accept an empty value —
+  an empty query is a documented use (it inserts just the bot's username).
+- **`BotClient` drops what still reaches it.** A hand-built `reply_markup` array
+  passed straight to `BotAPI::sendMessage()` never goes through a builder, so before
+  sending, the client removes unusable buttons and any row they leave empty, logs a
+  `warning` listing them, and sends the message anyway. Losing one button beats
+  losing the notification.
+
+Reply keyboards are unaffected — a `KeyboardButton` with nothing but `text` is valid.
+
+So guard the value instead of the send:
+
+```php
+$keyboard = InlineKeyboard::make()->button('Details', "app_{$application->id}");
+
+if ($application->url) {
+    $keyboard->href('Open the application', $application->url);
+}
+```
+
 ### Pagination helper
 
 ```php
