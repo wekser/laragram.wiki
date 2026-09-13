@@ -25,7 +25,15 @@ try {
 
 All other `\Throwable` instances are logged via `app('log')->error()`.
 
-These four are also treated as **terminal** during multi-message delivery (`ExceptionHandler::isTerminal()`): when one is thrown while sending a batch of messages, `Http\ResponseDispatcher` stops and skips the remaining messages — there is no point delivering to a user who cannot receive them. Any other error is logged and delivery continues with the next message. See [Controllers → Returning multiple messages](Controllers#returning-multiple-messages).
+### Benign outcomes (not logged, not terminal)
+
+| Exception | Cause |
+|---|---|
+| `MessageNotModifiedException` | An `edit()` would leave the message exactly as it is — typically a double-tapped inline button or a "refresh" that found nothing new |
+
+Telegram answers such an edit with `400 Bad Request: message is not modified`. The message is already in the requested state, so it is silenced from the log — but the user is reachable, so it is **not** terminal: the rest of the batch is still delivered and the user is never deactivated. `ExceptionHandler::isIgnorable()` identifies it.
+
+The four user-unreachable exceptions above are also treated as **terminal** during multi-message delivery (`ExceptionHandler::isTerminal()`): when one is thrown while sending a batch of messages, `Http\ResponseDispatcher` stops and skips the remaining messages — there is no point delivering to a user who cannot receive them. Any other error is logged and delivery continues with the next message. See [Controllers → Returning multiple messages](Controllers#returning-multiple-messages).
 
 ## Observability (`BotExceptionHandled` event)
 
@@ -48,8 +56,8 @@ Event::listen(function (BotExceptionHandled $e) {
 });
 ```
 
-- `$reportable` mirrors `ExceptionHandler::shouldReport()` — `false` for the four silent exceptions.
-- `$terminal` is the inverse: `true` when the user cannot receive messages.
+- `$reportable` mirrors `ExceptionHandler::shouldReport()` — `false` for the four silent exceptions and for benign outcomes.
+- `$terminal` mirrors `ExceptionHandler::isTerminal()` — `true` when the user cannot receive messages. A benign outcome (`MessageNotModifiedException`) is neither reportable nor terminal.
 - Listening is optional — with no listener bound this is a near-zero-cost no-op.
 - Dispatch is guarded: a faulty listener can never re-throw out of `handle()` and break the swallow contract.
 
