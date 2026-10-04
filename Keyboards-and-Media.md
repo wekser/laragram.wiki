@@ -93,6 +93,31 @@ if ($application->url) {
 }
 ```
 
+### Buttons that open a user's profile
+
+A `url` button pointing at `tg://user?id=<uid>` opens that user's profile — handy on
+a notification posted to a staff group ("write to the applicant"). Telegram accepts
+it only while the user's privacy settings allow links to their account; otherwise the
+API rejects the **whole message**:
+
+```
+Bad Request: BUTTON_USER_PRIVACY_RESTRICTED
+```
+
+Whether a given user allows the link cannot be checked beforehand, so `BotClient`
+handles the refusal itself: it drops every `tg://user?id=…` button (and any row left
+empty), logs a `warning` naming them, and sends the message again. The notification
+arrives without the profile button instead of not arriving at all. Nothing is sent
+twice — the first request was refused. Other `tg://` links are left alone.
+
+If the contact matters, give the reader a fallback that needs no button — the
+username or a text mention in the message body:
+
+```php
+$keyboard = InlineKeyboard::make()->href('Write to the founder', "tg://user?id={$user->uid}");
+$text = $user->username ? "Founder: @{$user->username}" : "Founder: {$user->first_name}";
+```
+
 ### Pagination helper
 
 ```php
